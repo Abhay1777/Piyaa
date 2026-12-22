@@ -38,7 +38,7 @@ interface ShootingStar {
 export function StarBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { skyMood, showToast, videoPlaying } = useProgress();
-  const reducedMotion = useReducedMotionSafe();
+  const reducedMotion = useReducedMotionSafe() || videoPlaying;
   const moodRef = useRef(skyMood);
 
   useEffect(() => {

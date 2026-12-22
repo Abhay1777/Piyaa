@@ -18,6 +18,7 @@ export const siteConfig = {
     revealLittlePink: withBasePath("/images/littlepink.webp"),
     revealSaree: withBasePath("/images/saree.webp"),
     revealPink: withBasePath("/images/pink.webp"),
+    mobileVideo: withBasePath("/videos/birthday-mobile.mp4"),
     video: withBasePath("/videos/birthday.mp4"),
     videoPoster: withBasePath("/images/video-cover.jpg"),
     music: withBasePath("/audio/music.mp3"),

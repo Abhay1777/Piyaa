@@ -1,5 +1,6 @@
 "use client";
 
+import { useClip } from "./ClipProvider";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -26,7 +27,8 @@ function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function VideoReveal({ clip }: { clip?: string }) {
+export function VideoReveal() {
+  const { url: clip, percent } = useClip();
   const router = useRouter();
   const {
     progress,
@@ -197,7 +199,7 @@ export function VideoReveal({ clip }: { clip?: string }) {
         {!clip && (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 text-moonlight/65">
             <Loader2 className="h-6 w-6 animate-spin text-champagne" />
-            <span className="text-xs tracking-wide">Preparing your surprise...</span>
+            <span className="text-xs tracking-wide">Preparing your surprise… {percent > 0 && percent + "%"}</span>
           </div>
         )}
 
@@ -226,6 +228,7 @@ export function VideoReveal({ clip }: { clip?: string }) {
                   setVideoPlaying(false);
                 }}
                 onWaiting={() => setIsLoading(true)}
+                onPlaying={() => setIsLoading(false)}
                 onCanPlay={() => setIsLoading(false)}
                 onEnded={handleEnded}
                 onError={() => {

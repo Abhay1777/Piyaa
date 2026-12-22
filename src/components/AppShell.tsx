@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { ClipProvider } from "./ClipProvider";
 import { ProgressProvider } from "@/hooks/useProgress";
 import { StarBackground } from "./StarBackground";
 import { Navigation } from "./Navigation";
@@ -18,7 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <IntroScreen />
 
         <main className="relative z-10 min-h-[100dvh] pb-cat-safe">
-          {children}
+          <ClipProvider>{children}</ClipProvider>
         </main>
 
         <DancingCat />
