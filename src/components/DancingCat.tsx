@@ -190,6 +190,10 @@ export function DancingCat({
         {!imgFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            ref={(node) => {
+              // A missing GIF may finish loading before React attaches onError.
+              if (node?.complete && !node.naturalWidth) setImgFailed(true);
+            }}
             src={siteConfig.assets.catGif}
             alt="Dancing birthday cat"
             onError={() => setImgFailed(true)}

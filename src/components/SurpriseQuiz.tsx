@@ -1,5 +1,7 @@
 "use client";
 
+import { withBasePath } from "@/utils/assetPath";
+import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Gift, ShieldCheck } from "lucide-react";
@@ -18,7 +20,18 @@ const DODGE_OFFSETS = [
 ];
 
 export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
-  const { updateProgress } = useProgress();
+  const still = useReducedMotionSafe();
+  const { updateProgress, setCatMuted } = useProgress();
+  React.useEffect(() => {
+    const small = window.matchMedia("(max-width: 900px)");
+    const sync = () => setCatMuted(small.matches);
+    sync();
+    small.addEventListener("change", sync);
+    return () => {
+      small.removeEventListener("change", sync);
+      setCatMuted(false);
+    };
+  }, [setCatMuted]);
   const [stage, setStage] = useState<0 | 1 | 2 | 3>(0); // 0=Q1, 1=Q2, 2=HeartGame, 3=Verified
   const [selectedOption, setSelectedOption] = useState<QuizOption | null>(null);
   const [dodgeCount, setDodgeCount] = useState(0);
@@ -79,23 +92,37 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
   const currentQuestion = stage === 0 || stage === 1 ? quizData.questions[stage] : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center px-5 pt-28 pb-16 text-center sm:px-8 sm:pt-32">
+    <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-center gap-6 px-5 pt-28 pb-16 text-center sm:px-8 sm:pt-32 md:min-h-dvh md:flex-row md:gap-14">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7 }}
-        className="mb-8"
+        className="flex w-full items-center gap-5 text-left md:w-[40%] md:flex-col md:text-center"
       >
-        <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-champagne/25 bg-deepspace/70 px-3.5 py-1 text-[0.7rem] uppercase tracking-[0.14em] text-champagne/90">
+        <motion.figure
+          initial={still ? false : { opacity: 0, rotate: -13, x: -24 }}
+          animate={{ opacity: 1, rotate: stage === 3 ? 2 : -4, x: 0 }}
+          transition={{ type: "spring", stiffness: 95, damping: 16 }}
+          className="relative w-[30%] max-w-[202px] shrink-0 rounded-sm bg-[#fff7e6] p-1.5 pb-2 shadow-xl md:w-[68%] md:p-2.5"
+        >
+          <span aria-hidden className="absolute -top-2 left-1/2 z-10 h-4 w-1/2 -translate-x-1/2 rotate-3 bg-[#e5c99fb0]" />
+          <motion.img src={withBasePath("/images/garden.webp")} alt="Priyaa in a purple saree beside the flowers"
+            width={640} height={853} className="block w-full" />
+          <figcaption className="pt-1 font-handwriting text-[clamp(0.95rem,2vw,1.45rem)] leading-tight text-[#523557]">Piyaa ♡</figcaption>
+          {stage === 3 && <motion.span aria-hidden initial={still ? false : {scale:2,opacity:0}} animate={{scale:1,opacity:1}}
+            className="absolute -right-2 bottom-3 rounded-full border-2 border-white bg-[#286052] p-1.5 text-white"><Check size={20}/></motion.span>}
+        </motion.figure>
+        <div>
+        <div className="mx-auto mb-3 hidden items-center gap-1.5 sm:inline-flex rounded-full border border-champagne/25 bg-deepspace/70 px-3.5 py-1 text-[0.7rem] uppercase tracking-[0.14em] text-champagne/90">
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>Birthday Security Check</span>
         </div>
 
-        <h1 className="font-display text-[clamp(1.85rem,6vw,2.65rem)] font-medium leading-tight text-moonlight">
-          {quizData.title}
+        <h1 className="font-display text-[clamp(1.42rem,4vw,2.25rem)] font-medium leading-tight text-moonlight">
+          {quizData.title.replace("! 👀", "!\u00a0👀")}
         </h1>
-        <p className="mt-2.5 whitespace-pre-line font-emotional text-[clamp(1.12rem,3.6vw,1.35rem)] leading-relaxed text-moonlight/76">
+        <p className="mt-2.5 sm:whitespace-pre-line font-emotional text-[clamp(1rem,2.2vw,1.25rem)] leading-relaxed text-moonlight/76">
           {quizData.subtitle}
         </p>
         {stage < 3 && (
@@ -103,8 +130,9 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
             {quizData.prompt}
           </p>
         )}
+        </div>
       </motion.div>
-
+      <div className="flex w-full max-w-lg flex-col items-center">
       {/* Progress dots */}
       {stage < 3 && (
         <div className="mb-6 flex items-center gap-2" aria-label={`Step ${stage + 1} of 3`}>
@@ -315,9 +343,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
         </AnimatePresence>
       </div>
 
-      <p className="mt-5 text-[0.7rem] text-moonlight/38">
-        Just a playful birthday gate — not real security.
-      </p>
+      </div>
     </div>
   );
 }

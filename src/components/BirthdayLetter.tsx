@@ -1,5 +1,7 @@
 "use client";
 
+import { withBasePath } from "@/utils/assetPath";
+import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 import React from "react";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -12,7 +14,18 @@ interface BirthdayLetterProps {
 }
 
 export function BirthdayLetter({ onFinalWish }: BirthdayLetterProps) {
-  const { showToast } = useProgress();
+  const still = useReducedMotionSafe();
+  const { showToast, setCatMuted } = useProgress();
+  React.useEffect(() => {
+    const small = window.matchMedia("(max-width: 900px)");
+    const sync = () => setCatMuted(small.matches);
+    sync();
+    small.addEventListener("change", sync);
+    return () => {
+      small.removeEventListener("change", sync);
+      setCatMuted(false);
+    };
+  }, [setCatMuted]);
 
   return (
     <motion.section
@@ -52,9 +65,25 @@ export function BirthdayLetter({ onFinalWish }: BirthdayLetterProps) {
           </p>
 
           {letterData.paragraphs.map((para, idx) => (
-            <p key={idx} className="whitespace-pre-line">
-              {para}
-            </p>
+            <React.Fragment key={idx}>
+              <p className="whitespace-pre-line">{para}</p>
+              {idx === 2 && (
+                <motion.figure
+                  initial={still ? false : { opacity: 0, y: 36, rotate: 6 }}
+                  whileInView={{ opacity: 1, y: 0, rotate: -2 }}
+                  viewport={{ once: true, amount: 0.28 }}
+                  transition={{ duration: 0.85, ease: [0.2, 0.8, 0.25, 1] }}
+                  className="relative mx-auto my-10 w-[94%] max-w-sm bg-[#fffdf6] p-2.5 shadow-[1px_6px_17px_#57310b38]"
+                >
+                  <span aria-hidden className="absolute -top-2 left-1/2 h-5 w-[28%] -translate-x-1/2 rotate-3 bg-[#ddbc8ab0]" />
+                  <motion.img src={withBasePath("/images/friends.webp")} width={1000} height={562}
+                    alt="Priyaa and her friend smiling together" loading="lazy" className="block w-full" />
+                  <figcaption className="pt-2 text-center font-handwriting text-xl leading-tight text-[#804743]">
+                    Bas, ye wali smile ♡
+                  </figcaption>
+                </motion.figure>
+              )}
+            </React.Fragment>
           ))}
 
           {/* Signature block with Easter Egg */}

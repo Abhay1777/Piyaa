@@ -1,0 +1,44 @@
+.portrait {
+  position: relative;
+  width: min(60vw, 30dvh, 19rem);
+  aspect-ratio: 3/4;
+  isolation: isolate;
+}
+@media(min-width:768px) {
+  .portrait { width: min(34vw, 48dvh, 23rem); }
+}
+.portrait::before,.orbit,.arch {
+  position:absolute;
+  inset:0;
+  border-radius: 50% 50% 8px 8px / 37.5% 37.5% 8px 8px;
+}
+.portrait::before {
+  content:"";
+  inset:-8px;
+  border:1px solid #ebcf9280;
+  box-shadow:0 0 54px #dcb77126;
+}
+.arch {overflow:hidden;}
+.orbit {
+  inset: 28% -22%;
+  border-radius:100%;
+  border:1px solid #ffdfab91;
+  transform:rotate(-26deg);
+  z-index:-1;
+}
+.star { position:absolute; left:-9%; top:64%; color:#ffe0a4; font-size:2rem; text-shadow:0 0 12px #f8c780; }
+.orbit i { position:absolute; top:40%; right:-3px; width:7px; height:7px; border-radius:50%; background:#fff6dc; box-shadow:0 0 9px 3px #e8bd7ebe; }
+@media(prefers-reduced-motion:no-preference) {
+  .arch img {animation: develop 1.65s ease-out both;}
+  .star {animation: shine 3s ease-in-out infinite alternate;}
+  .orbit {animation: drift 9s ease-in-out infinite alternate;}
+  :global(body:has(dialog[open], [aria-label="Birthday Gift Introduction"])) .arch img {
+    animation:none;
+  }
+}
+@keyframes develop {
+  from {opacity:0; transform:scale(1.11); clip-path:inset(0 0 95%);}
+  to {opacity:1; transform:scale(1); clip-path:inset(0);}
+}
+@keyframes shine {from {opacity:.5;transform:scale(.65)} to {opacity:1;transform:scale(1.12)}}
+@keyframes drift {to {transform:rotate(-14deg)}}
