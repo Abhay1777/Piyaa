@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { LetterEnvelope } from "@/components/LetterEnvelope";
 import { BirthdayLetter } from "@/components/BirthdayLetter";
 import { FinalCelebration } from "@/components/FinalCelebration";
+import { withBasePath } from "@/utils/assetPath";
 import { siteConfig } from "@/data/siteConfig";
 import { useProgress } from "@/hooks/useProgress";
 
@@ -40,6 +41,36 @@ export default function OneLastThingPage() {
       setSkyMood({ brightness: 0.94, warmth: 0.78, dimmed: false, constellationMode: false });
     }
   }, [stage, letterUnlocked, setSkyMood]);
+
+  // Warm the short finale only after the letter opens. Keep it through replays.
+  const [movie, setMovie] = useState<string>();
+  const reading = letterUnlocked && stage !== "envelope";
+  useEffect(() => {
+    if (!reading) return;
+    const url = withBasePath("/videos/memories.mp4");
+    let local: string | undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 45000);
+    let disposed = false;
+    void fetch(url, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Movie unavailable");
+        return response.blob();
+      })
+      .then(blob => {
+        if (disposed) return;
+        local = URL.createObjectURL(blob);
+        setMovie(local);
+      })
+      .catch(() => { if (!disposed) setMovie(url); })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      disposed = true;
+      window.clearTimeout(timer);
+      controller.abort();
+      if (local) URL.revokeObjectURL(local);
+    };
+  }, [reading]);
 
   if (!hydrated || !letterUnlocked) {
     return (
@@ -96,7 +127,7 @@ export default function OneLastThingPage() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.7 }}
         >
-          <FinalCelebration
+          <FinalCelebration movie={movie}
             onReadAgain={() => {
               setStage("letter");
               window.scrollTo({ top: 0, behavior: "smooth" });

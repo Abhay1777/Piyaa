@@ -8,9 +8,11 @@ import { letterData } from "@/data/letter";
 import { siteConfig } from "@/data/siteConfig";
 import { useProgress } from "@/hooks/useProgress";
 import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
+import { MemoryReel } from "./MemoryReel";
 import { DancingCat } from "./DancingCat";
 
 interface FinalCelebrationProps {
+  movie?: string;
   onReadAgain: () => void;
 }
 
@@ -47,7 +49,7 @@ function buildWordPoints(text: string): Array<{ tx: number; ty: number }> {
   return pts;
 }
 
-export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
+export function FinalCelebration({ onReadAgain, movie }: FinalCelebrationProps) {
   const router = useRouter();
   const {
     setSkyMood,
@@ -61,6 +63,7 @@ export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
   const reducedMotion = useReducedMotionSafe();
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [watching, setWatching] = useState(false);
   const [textStep, setTextStep] = useState(0);
 
   useEffect(() => {
@@ -98,6 +101,7 @@ export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
 
   // Rearranging stars canvas: scatters -> forms "PIYAA" + shooting star + soft golden confetti
   useEffect(() => {
+    if (watching) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -194,7 +198,7 @@ export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
       window.removeEventListener("resize", resize);
       if (raf) window.cancelAnimationFrame(raf);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, watching]);
 
   // Subtle floating golden confetti dots
   const confetti = useMemo(
@@ -224,7 +228,7 @@ export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
       className="relative mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col items-center justify-center overflow-hidden px-5 pt-24 pb-16 text-center"
     >
       {/* Subtle falling golden confetti */}
-      {!reducedMotion &&
+      {!watching && !reducedMotion &&
         confetti.map((c) => (
           <motion.span
             key={c.id}
@@ -314,6 +318,9 @@ export function FinalCelebration({ onReadAgain }: FinalCelebrationProps) {
           transition={{ duration: 0.9 }}
           className="space-y-4"
         >
+          {textStep === 3 && (
+            <MemoryReel movie={movie} onOpenChange={setWatching} />
+          )}
           <p className="whitespace-pre-line font-emotional text-[1.12rem] text-moonlight/74">
             {letterData.celebration.creditPrefix}{" "}
             <button
