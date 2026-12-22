@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { useProgress } from "@/hooks/useProgress";
 import { siteConfig } from "@/data/siteConfig";
@@ -17,48 +17,65 @@ export function MusicPlayer() {
   );
 }
 
-// One persistent element keeps its position through navigation and video pauses.
+// Keep playback outside the route tree. Even a remount reuses the same song.
+let song: HTMLAudioElement | undefined;
+const positionKey = "piyaa-song-position-v1";
+
+function getSong() {
+  if (song) return song;
+  const track = new Audio();
+  track.preload = "none";
+  track.loop = true;
+  track.volume = 0.35;
+  track.src = siteConfig.assets.music;
+  // A full document navigation cannot keep the original media element.
+  try {
+    const position = Number(sessionStorage.getItem(positionKey));
+    if (Number.isFinite(position) && position > 0) track.currentTime = position;
+  } catch { /* Private browsing can disable storage. */ }
+  window.addEventListener("pagehide", () => {
+    try { sessionStorage.setItem(positionKey, String(track.currentTime)); }
+    catch { /* Playback still works without storage. */ }
+  });
+  song = track;
+  return track;
+}
+
 export function MusicDock() {
   const { hydrated, musicEnabled, videoPlaying } = useProgress();
-  const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    const track = audio.current;
-    if (!track || !hydrated) return;
-    track.volume = 0.35;
+    if (!hydrated) return;
+    const track = getSong();
     function sync() {
-      if (!track) return;
-      const blocked = !musicEnabled || videoPlaying || document.hidden ||
-        !!document.querySelector("dialog[open]") ||
+      const watching = videoPlaying ||
         Array.from(document.querySelectorAll("video")).some(v => !v.paused && !v.ended);
-      if (blocked) track.pause();
-      else if (track.paused) void track.play().catch(() => {
-        // Browsers may require a gesture. Retry on the next tap or keypress.
-      });
+      if (!musicEnabled || watching) {
+        if (!track.paused) track.pause();
+      } else if (track.paused) {
+        // Retry on a user gesture if the browser blocks autoplay.
+        void track.play().catch(() => {});
+      }
     }
     function gesture(e: Event) {
       if (e.target instanceof Element && e.target.closest("[data-music-toggle]")) return;
-      sync();
+      if (track.paused) sync();
     }
     function media(e: Event) {
       if (e.target instanceof HTMLVideoElement) sync();
     }
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
     const gestures = ["click", "keydown", "touchend"];
-    const events = ["play", "pause", "ended"];
+    const events = ["play", "pause", "ended", "error"];
     gestures.forEach(name => document.addEventListener(name, gesture, true));
     events.forEach(name => document.addEventListener(name, media, true));
-    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("pageshow", sync);
     sync();
     return () => {
-      observer.disconnect();
       gestures.forEach(name => document.removeEventListener(name, gesture, true));
       events.forEach(name => document.removeEventListener(name, media, true));
-      document.removeEventListener("visibilitychange", sync);
-      track.pause();
+      window.removeEventListener("pageshow", sync);
     };
   }, [hydrated, musicEnabled, videoPlaying]);
 
-  return <audio hidden ref={audio} loop preload="none" src={siteConfig.assets.music}/>;
+  return null;
 }
