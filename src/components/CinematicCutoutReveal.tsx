@@ -202,7 +202,9 @@ export function CinematicCutoutReveal({
     <motion.div
       drag="x"
       dragConstraints={{ left: 0, right: 0 }}
-      dragElastic={0.35}
+      dragElastic={0.28}
+      dragMomentum={false}
+      dragTransition={{ bounceStiffness: 190, bounceDamping: 28 }}
       onDragEnd={onDragEnd}
       className="relative flex min-h-[450px] w-full max-w-[540px] cursor-grab flex-col items-center justify-between px-2 py-1 text-center select-none active:cursor-grabbing touch-pan-y sm:min-h-[510px] md:min-h-[520px] md:max-w-[780px]"
     >
@@ -564,9 +566,9 @@ export function CinematicCutoutReveal({
                   opacity: 0,
                   y: -10,
                   scale: 0.97,
-                  transition: { duration: 0.35, ease: "easeInOut" },
+                  transition: { duration: 0.44, ease: "easeInOut" },
                 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.66, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-x-0 bottom-0 flex h-full items-end justify-center bg-transparent"
               >
                 <motion.img

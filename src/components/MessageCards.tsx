@@ -5,6 +5,7 @@ import {
   AnimatePresence,
   motion,
   type PanInfo,
+  animate, useMotionValue, useIsPresent, useReducedMotion,
 } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Mail, Moon } from "lucide-react";
@@ -19,8 +20,59 @@ import {
 } from "./CinematicCutoutReveal";
 import { cn } from "@/utils/cn";
 
-const SWIPE_DISTANCE_THRESHOLD = 65;
+const SWIPE_DISTANCE_THRESHOLD = 52;
 const SWIPE_VELOCITY_THRESHOLD = 380;
+
+// Drive the drag and the exit with one transform. A successful swipe never
+// springs back to the center before the outgoing card leaves.
+function SwipeCard({ direction, warmth, onSwipe, children }: {
+  direction: number;
+  warmth: number;
+  onSwipe: (info: PanInfo) => boolean;
+  children: React.ReactNode;
+}) {
+  const reduced = useReducedMotion();
+  const present = useIsPresent();
+  const x = useMotionValue(reduced ? 0 : direction * 74);
+  const ease = [0.22, 0.72, 0.26, 1] as const;
+  return (
+    <motion.article
+      aria-hidden={!present}
+      onPanStart={() => x.stop()}
+      onPan={(_, {offset}) => {
+        if (!reduced && Math.abs(offset.x) > Math.abs(offset.y)) {
+          x.set(116 * Math.tanh(offset.x / 165));
+        }
+      }}
+      onPanEnd={(event, info) => {
+        if (event.type === "pointercancel" || !onSwipe(info)) {
+          animate(x, 0, { duration: 0.32, ease });
+        }
+      }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={reduced ? {duration: 0.12} : {
+        x: { duration: 0.64, ease },
+        opacity: { duration: 0.43, delay: 0.13, ease: "easeOut" },
+      }}
+      variants={{
+        leave: (dir: number) => ({
+          x: reduced ? 0 : -dir * 148,
+          opacity: 0,
+          transition: { duration: reduced ? 0.1 : 0.36, ease: [0.28, 0.08, 0.44, 1] },
+        }),
+      }}
+      exit="leave"
+      className="paper-texture-midnight relative col-start-1 row-start-1 z-10 flex min-h-[430px] w-full touch-pan-y cursor-grab flex-col justify-between rounded-3xl border border-champagne/38 px-6 py-7 text-center select-none active:cursor-grabbing sm:min-h-[465px] sm:px-8 sm:py-8"
+      style={{
+        x, willChange: "transform, opacity", pointerEvents: present ? "auto" : "none",
+        boxShadow: `0 16px 36px rgba(2,4,12,0.55), 0 0 24px rgba(232,206,154,${0.06 + warmth * 0.16})`,
+      }}
+    >
+      {children}
+    </motion.article>
+  );
+}
 
 export function MessageCards() {
   const router = useRouter();
@@ -207,17 +259,14 @@ export function MessageCards() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goNext, goPrev]);
 
-  const handleDragEnd = (
-    _event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) => {
-    const offset = info.offset.x;
-    const velocity = info.velocity.x;
-    if (offset < -SWIPE_DISTANCE_THRESHOLD || velocity < -SWIPE_VELOCITY_THRESHOLD) {
-      goNext();
-    } else if (offset > SWIPE_DISTANCE_THRESHOLD || velocity > SWIPE_VELOCITY_THRESHOLD) {
-      goPrev();
-    }
+  const swipe = ({offset, velocity}: PanInfo) => {
+    const distance = Math.abs(offset.x);
+    if (distance < 14 || distance < Math.abs(offset.y) ||
+        (distance < SWIPE_DISTANCE_THRESHOLD && Math.abs(velocity.x) < SWIPE_VELOCITY_THRESHOLD)) return false;
+    if (offset.x < 0 && !isLast) goNext();
+    else if (offset.x > 0 && !isFirst) goPrev();
+    else return false;
+    return true;
   };
 
   const formattedCurrent = String(index + 1).padStart(2, "0");
@@ -268,7 +317,7 @@ export function MessageCards() {
               key="cinematic-cutout-scene"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0, transition: { duration: 0.7, ease: "easeOut" } }}
+              exit={{ opacity: 0, transition: { duration: 0.32, ease: "easeOut" } }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               className="flex w-full items-center justify-center"
             >
@@ -279,7 +328,7 @@ export function MessageCards() {
                 playCard7Sequence={playCard7Sequence}
                 playCard8Reveal={playCard8Reveal}
                 playCard9Reveal={playCard9Reveal}
-                onDragEnd={handleDragEnd}
+                onDragEnd={(event, info) => { if (event.type !== "pointercancel") swipe(info); }}
                 onStarsAwaken={handleStarsAwaken}
               />
             </motion.div>
@@ -288,9 +337,9 @@ export function MessageCards() {
               key="card-deck-wrapper"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.45 }}
-              className="relative flex min-h-[430px] w-full max-w-[390px] items-center justify-center sm:min-h-[465px]"
+              exit={{ opacity: 0, transition: { duration: 0.3 } }}
+              transition={{ duration: 0.5 }}
+              className="relative grid min-h-[430px] w-full max-w-[390px] grid-cols-1 sm:min-h-[465px]"
             >
               {/* Back card 2 */}
               {index + 2 < total && (
@@ -311,41 +360,8 @@ export function MessageCards() {
               )}
 
               {/* Active Swipeable Card */}
-              <AnimatePresence mode="wait" custom={direction}>
-                <motion.article
-                  key={activeCard.id}
-                  custom={direction}
-                  drag="x"
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.42}
-                  onDragEnd={handleDragEnd}
-                  whileDrag={{ rotate: -2, scale: 0.99 }}
-                  initial={{
-                    opacity: 0,
-                    x: direction > 0 ? 78 : -78,
-                    rotate: direction > 0 ? 3.5 : -3.5,
-                    scale: 0.96,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    x: 0,
-                    rotate: 0,
-                    scale: 1,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    x: direction > 0 ? -96 : 96,
-                    rotate: direction > 0 ? -4.5 : 4.5,
-                    scale: 0.94,
-                  }}
-                  transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                  className="paper-texture-midnight relative z-10 flex min-h-[430px] w-full cursor-grab flex-col justify-between rounded-3xl border border-champagne/38 px-6 py-7 text-center shadow-[0_26px_70px_rgba(2,4,12,0.72),inset_0_0_40px_rgba(232,206,154,0.05)] select-none active:cursor-grabbing sm:min-h-[465px] sm:px-8 sm:py-8 touch-pan-y"
-                  style={{
-                    boxShadow: `0 26px 70px rgba(2,4,12,0.72), 0 0 ${Math.round(
-                      18 + activeCard.warmth * 38
-                    )}px rgba(232,206,154,${(0.06 + activeCard.warmth * 0.16).toFixed(3)})`,
-                  }}
-                >
+              <AnimatePresence initial={false} mode="sync" custom={direction}>
+                <SwipeCard key={activeCard.id} direction={direction} warmth={activeCard.warmth} onSwipe={swipe}>
                   {/* Delicate corner marks */}
                   <span aria-hidden="true" className="absolute left-3.5 top-3.5 h-3.5 w-3.5 border-l border-t border-champagne/40" />
                   <span aria-hidden="true" className="absolute right-3.5 top-3.5 h-3.5 w-3.5 border-r border-t border-champagne/40" />
@@ -385,7 +401,7 @@ export function MessageCards() {
                       />
                     )}
                   </div>
-                </motion.article>
+                </SwipeCard>
               </AnimatePresence>
             </motion.div>
           )}
@@ -397,9 +413,9 @@ export function MessageCards() {
         {/* Progress bar */}
         <div className="h-[2px] w-full overflow-hidden rounded-full bg-moonlight/12">
           <motion.div
-            animate={{ width: `${progressPct}%` }}
+            animate={{ scaleX: progressPct / 100 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
-            className="h-full rounded-full bg-gradient-to-r from-lavender/80 via-champagne to-blush/90"
+            className="h-full origin-left rounded-full bg-gradient-to-r from-lavender/80 via-champagne to-blush/90"
           />
         </div>
 
