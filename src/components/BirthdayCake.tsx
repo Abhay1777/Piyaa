@@ -82,18 +82,17 @@ export function BirthdayCake() {
           {siteConfig.cake.instruction}
         </p>
 
-        <div className="relative mx-auto mt-6 flex max-w-[438px] items-end justify-center">
+        <div className="relative mx-auto mt-5 flex max-w-[390px] flex-col items-center justify-center">
           <motion.div
-            className="pointer-events-none relative w-[40%] shrink-0"
+            className="pointer-events-none relative w-[82%] shrink-0"
             initial={reducedMotion ? false : { opacity: 0, y: 22, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: reducedMotion ? 0 : 1.25, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse,#ffdab329,transparent_71%)]" />
-            <div className="absolute inset-x-0 bottom-[2%] h-[6%] rounded-[100%] bg-champagne/25 blur-md" />
-            <svg viewBox="208 275 654 1325" role="img" aria-label="Priyaa in a floral lehenga"
-              className="relative block w-full drop-shadow-[0_0_9px_rgba(255,218,174,0.18)]">
+            <div className="absolute inset-x-[9%] top-[6%] aspect-square rounded-full border border-champagne/30 bg-[radial-gradient(ellipse_at_50%_38%,#ebbf8d52,#e29eb01c_56%,transparent_71%)] [mask-image:linear-gradient(black_45%,transparent_91%)]" />
+            <svg viewBox="232 230 610 540" role="img" aria-label="Priyaa in a floral lehenga"
+              className="relative block w-full [mask-image:linear-gradient(black_59%,transparent_98%)]">
               <defs>
                 {/* Key out the original WebP's black backdrop in sRGB. */}
                 <filter id="wish-matte" colorInterpolationFilters="sRGB">
@@ -102,7 +101,7 @@ export function BirthdayCake() {
               </defs>
               <image href={withBasePath("/images/piyaa.webp")} width="1204" height="1600" filter="url(#wish-matte)" />
             </svg>
-            {[[12,72],[90,61],[7,43],[81,30],[12,18],[86,9],[23,1]].map(([x,y], i) => (
+            {[[11,62],[88,59],[4,38],[91,31],[14,18],[79,10],[29,2]].map(([x,y], i) => (
               <motion.span
                 aria-hidden="true"
                 key={i}
@@ -116,7 +115,7 @@ export function BirthdayCake() {
               >✦</motion.span>
             ))}
           </motion.div>
-          <div className="relative mb-[3%] flex aspect-[240/210] w-[60%] items-center justify-center">
+          <div className="relative -mt-[26%] flex aspect-[240/210] w-[62%] items-center justify-center">
             {/* Soft golden confetti */}
             <AnimatePresence>
               {bursting &&
@@ -348,7 +347,7 @@ export function BirthdayCake() {
         </div>
 
         {/* Status / After-wish text */}
-        <div className="mt-4 min-h-[116px] flex flex-col items-center justify-center">
+        <div className="mt-3 min-h-[76px] flex flex-col items-center justify-center">
           <AnimatePresence mode="wait">
             {!extinguished ? (
               <motion.p
