@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Check, Gift, ShieldCheck } from "lucide-react";
 import { quizData, type QuizOption } from "@/data/quiz";
 import { useProgress } from "@/hooks/useProgress";
-import { HeartGame } from "./HeartGame";
 import { cn } from "@/utils/cn";
 
 interface SurpriseQuizProps {
@@ -32,7 +31,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
       setCatMuted(false);
     };
   }, [setCatMuted]);
-  const [stage, setStage] = useState<0 | 1 | 2 | 3>(0); // 0=Q1, 1=Q2, 2=HeartGame, 3=Verified
+  const [stage, setStage] = useState<0 | 1 | 2>(0); // Two questions, then verification
   const [selectedOption, setSelectedOption] = useState<QuizOption | null>(null);
   const [dodgeCount, setDodgeCount] = useState(0);
   const [dodgePos, setDodgePos] = useState({ x: 0, y: 0 });
@@ -40,7 +39,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
   const [openingBox, setOpeningBox] = useState(false);
 
   useEffect(() => {
-    if (stage !== 3) return;
+    if (stage !== 2) return;
     setVerifyStep(0);
     const t1 = window.setTimeout(() => setVerifyStep(1), 700);
     const t2 = window.setTimeout(() => setVerifyStep(2), 1450);
@@ -72,13 +71,9 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
     if (stage === 0) {
       setStage(1);
     } else if (stage === 1) {
+      updateProgress({ quizCompleted: true });
       setStage(2);
     }
-  };
-
-  const handleHeartComplete = () => {
-    updateProgress({ quizCompleted: true });
-    setStage(3);
   };
 
   const handleOpenBox = () => {
@@ -102,7 +97,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
       >
         <motion.figure
           initial={still ? false : { opacity: 0, rotate: -13, x: -24 }}
-          animate={{ opacity: 1, rotate: stage === 3 ? 2 : -4, x: 0 }}
+          animate={{ opacity: 1, rotate: stage === 2 ? 2 : -4, x: 0 }}
           transition={{ type: "spring", stiffness: 95, damping: 16 }}
           className="relative w-[30%] max-w-[202px] shrink-0 rounded-sm bg-[#fff7e6] p-1.5 pb-2 shadow-xl md:w-[68%] md:p-2.5"
         >
@@ -110,7 +105,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
           <motion.img src={withBasePath("/images/garden.webp")} alt="Priyaa in a purple saree beside the flowers"
             width={640} height={853} className="block w-full" />
           <figcaption className="pt-1 font-handwriting text-[clamp(0.95rem,2vw,1.45rem)] leading-tight text-[#523557]">Piyaa ♡</figcaption>
-          {stage === 3 && <motion.span aria-hidden initial={still ? false : {scale:2,opacity:0}} animate={{scale:1,opacity:1}}
+          {stage === 2 && <motion.span aria-hidden initial={still ? false : {scale:2,opacity:0}} animate={{scale:1,opacity:1}}
             className="absolute -right-2 bottom-3 rounded-full border-2 border-white bg-[#286052] p-1.5 text-white"><Check size={20}/></motion.span>}
         </motion.figure>
         <div>
@@ -125,7 +120,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
         <p className="mt-2.5 sm:whitespace-pre-line font-emotional text-[clamp(1rem,2.2vw,1.25rem)] leading-relaxed text-moonlight/76">
           {quizData.subtitle}
         </p>
-        {stage < 3 && (
+        {stage < 2 && (
           <p className="mt-2 font-handwriting text-[1.25rem] text-champagne">
             {quizData.prompt}
           </p>
@@ -134,9 +129,9 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
       </motion.div>
       <div className="flex w-full max-w-lg flex-col items-center">
       {/* Progress dots */}
-      {stage < 3 && (
-        <div className="mb-6 flex items-center gap-2" aria-label={`Step ${stage + 1} of 3`}>
-          {[0, 1, 2].map((i) => (
+      {stage < 2 && (
+        <div className="mb-6 flex items-center gap-2" aria-label={`Step ${stage + 1} of 2`}>
+          {[0, 1].map((i) => (
             <span
               key={i}
               className={cn(
@@ -165,7 +160,7 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
               transition={{ duration: 0.35 }}
             >
               <p className="mb-1 text-[0.7rem] font-medium uppercase tracking-[0.16em] text-lavender/75">
-                Challenge {stage + 1} of 3
+                Challenge {stage + 1} of 2
               </p>
               <h2 className="font-display text-[clamp(1.28rem,4.4vw,1.62rem)] font-medium leading-snug text-moonlight">
                 {currentQuestion.question}
@@ -256,21 +251,8 @@ export function SurpriseQuiz({ onOpenSurprise }: SurpriseQuizProps) {
             </motion.div>
           )}
 
-          {/* Challenge 3: Heart game */}
-          {stage === 2 && (
-            <motion.div
-              key="heart-game"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.35 }}
-            >
-              <HeartGame onComplete={handleHeartComplete} />
-            </motion.div>
-          )}
-
           {/* Verification Screen */}
-          {stage === 3 && (
+          {stage === 2 && (
             <motion.div
               key="verified"
               initial={{ opacity: 0, scale: 0.96 }}

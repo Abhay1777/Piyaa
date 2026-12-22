@@ -81,18 +81,6 @@ export const quizData = {
     },
   ] as QuizQuestion[],
 
-  heartGame: {
-    intro: "Last step...",
-    instruction: "Catch the little heart to unlock your surprise.",
-    targetCount: 3,
-    skipLabel: "Skip mini-game",
-    caughtMessages: [
-      "Mil gaya! 1/3 ✨",
-      "Ek aur! 2/3 🤍",
-      "Pakad liya! 3/3 🥳",
-    ],
-  },
-
   verification: {
     lines: [
       "Identity verified ✓",

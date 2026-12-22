@@ -59,7 +59,7 @@ export function BirthdayLetter({ onFinalWish }: BirthdayLetterProps) {
         </header>
 
         {/* Letter Body */}
-        <div className="relative z-10 space-y-5 font-emotional text-[clamp(1.18rem,3.9vw,1.35rem)] leading-[1.72] text-[#2c251e]">
+        <div className="relative z-10 space-y-3 font-emotional text-[clamp(1.18rem,3.9vw,1.35rem)] leading-[1.55] text-[#2c251e]">
           <p className="font-handwriting text-[1.6rem] text-[#5e4425]">
             {letterData.salutation}
           </p>
@@ -73,7 +73,7 @@ export function BirthdayLetter({ onFinalWish }: BirthdayLetterProps) {
                   whileInView={{ opacity: 1, y: 0, rotate: -2 }}
                   viewport={{ once: true, amount: 0.28 }}
                   transition={{ duration: 0.85, ease: [0.2, 0.8, 0.25, 1] }}
-                  className="relative mx-auto my-10 w-[94%] max-w-sm bg-[#fffdf6] p-2.5 shadow-[1px_6px_17px_#57310b38]"
+                  className="relative mx-auto my-7 w-[90%] max-w-xs bg-[#fffdf6] p-2.5 shadow-[1px_6px_17px_#57310b38]"
                 >
                   <span aria-hidden className="absolute -top-2 left-1/2 h-5 w-[28%] -translate-x-1/2 rotate-3 bg-[#ddbc8ab0]" />
                   <motion.img src={withBasePath("/images/friends.webp")} width={1000} height={562}
@@ -110,8 +110,8 @@ export function BirthdayLetter({ onFinalWish }: BirthdayLetterProps) {
         </div>
       </article>
 
-      {/* Final Wish Button */}
-      <div className="mt-10 flex justify-center">
+      {/* Final Surprise Button */}
+      <div className="mt-6 flex justify-center">
         <motion.button
           type="button"
           onClick={onFinalWish}
