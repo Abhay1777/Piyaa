@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@import "../styles/textures.css";
+
+@theme inline {
+  --color-midnight: #080b18;
+  --color-deepspace: #101629;
+  --color-moonlight: #f8f5ef;
+  --color-lavender: #c4b5fd;
+  --color-champagne: #e8ce9a;
+  --color-blush: #f7c6d9;
+
+  --font-serif-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-serif-body: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-hand: var(--font-caveat), "Caveat", cursive;
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --font-playfair: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-cormorant: "Cormorant Garamond", Georgia, "Palatino Linotype", serif;
+  --font-caveat: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --font-inter: "Inter", system-ui, -apple-system, sans-serif;
+  --bg-midnight: #080b18;
+  --bg-deepspace: #101629;
+  --text-moonlight: #f8f5ef;
+  --accent-lavender: #c4b5fd;
+  --accent-champagne: #e8ce9a;
+  --accent-blush: #f7c6d9;
+}
+
+html,
+body {
+  background-color: #080b18;
+  color: #f8f5ef;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(232, 206, 154, 0.28);
+  color: #f8f5ef;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(8, 11, 24, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(232, 206, 154, 0.26);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 206, 154, 0.44);
+}
+
+.font-display {
+  font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+}
+
+.font-emotional {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+}
+
+.font-handwriting {
+  font-family: var(--font-caveat), "Caveat", cursive;
+}
+
+.font-ui {
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+}
+
+/* Subtle video range input */
+input[type="range"].video-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].video-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(248, 245, 239, 0.22);
+}
+
+input[type="range"].video-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #e8ce9a;
+  margin-top: -4.5px;
+  box-shadow: 0 0 10px rgba(232, 206, 154, 0.6);
+}
+
+input[type="range"].video-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(248, 245, 239, 0.22);
+}
+
+input[type="range"].video-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #e8ce9a;
+  border: none;
+  box-shadow: 0 0 10px rgba(232, 206, 154, 0.6);
+}

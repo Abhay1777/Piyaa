@@ -1,0 +1,122 @@
+/* Subtle organic paper grain using lightweight CSS/SVG data URI */
+.paper-texture-midnight {
+  background-color: #0d1324;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(232, 206, 154, 0.08), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(196, 181, 253, 0.06), transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.paper-texture-ivory {
+  background-color: #f6efe2;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 252, 245, 0.9), transparent 60%),
+    radial-gradient(ellipse at 85% 100%, rgba(232, 206, 154, 0.25), transparent 55%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+.paper-texture-envelope {
+  background-color: #efe4cf;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 250, 240, 0.65), transparent 70%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* Soft floating motion */
+@keyframes softFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-1.2deg);
+  }
+}
+
+.animate-soft-float {
+  animation: softFloat 6.5s ease-in-out infinite;
+}
+
+/* Candle flame flicker */
+@keyframes flameFlicker {
+  0%, 100% {
+    transform: scale(1) rotate(-1.5deg);
+    opacity: 0.96;
+  }
+  25% {
+    transform: scale(1.06, 0.96) rotate(2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.95, 1.08) rotate(-1deg);
+    opacity: 0.92;
+  }
+  75% {
+    transform: scale(1.04, 0.98) rotate(1.5deg);
+    opacity: 0.98;
+  }
+}
+
+.animate-flame {
+  transform-origin: center bottom;
+  animation: flameFlicker 1.3s ease-in-out infinite;
+}
+
+/* Gentle pulse glow for moon / sparkles */
+@keyframes gentleGlow {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.animate-gentle-glow {
+  animation: gentleGlow 4.5s ease-in-out infinite;
+}
+
+/* Twinkle animation for decorative stars */
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-twinkle {
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+
+/* Safe area helpers */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.pb-cat-safe {
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .pb-cat-safe {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-soft-float,
+  .animate-flame,
+  .animate-gentle-glow,
+  .animate-twinkle {
+    animation: none !important;
+  }
+}
