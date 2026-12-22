@@ -5,6 +5,7 @@ import { ClipProvider } from "./ClipProvider";
 import { ProgressProvider } from "@/hooks/useProgress";
 import { StarBackground } from "./StarBackground";
 import { Navigation } from "./Navigation";
+import { MusicDock } from "./MusicPlayer";
 import { DancingCat } from "./DancingCat";
 import { Toast } from "./Toast";
 import { IntroScreen } from "./IntroScreen";
@@ -15,6 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="relative min-h-[100dvh] w-full overflow-x-clip bg-midnight text-moonlight">
         <StarBackground />
         <Navigation />
+        <MusicDock />
         <Toast />
         <IntroScreen />
 

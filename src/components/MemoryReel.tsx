@@ -19,7 +19,7 @@ export function MemoryReel({movie, onOpenChange}: {
   const [ended, setEnded] = useState(false);
   const [error, setError] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const {setVideoPlaying} = useProgress();
+  const {setVideoPlaying, musicEnabled} = useProgress();
   const reduced = useReducedMotionSafe();
 
   useEffect(() => () => { setVideoPlaying(false); }, [setVideoPlaying]);
@@ -76,6 +76,7 @@ export function MemoryReel({movie, onOpenChange}: {
           {movie ? "Yaad hai, Piyaa? ♡" : "Ek pal…"}
         </span>
       </motion.button>
+      {ended && musicEnabled && <p className="mt-3 font-handwriting text-2xl text-champagne">Aur aise kitne saare pal abhi baaki hain…</p>}
       <dialog ref={dialog} onClose={close} aria-label="Memories with Piyaa"
         className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-[#060815] text-moonlight backdrop:bg-midnight">
         <div className="flex h-full items-center justify-center bg-[radial-gradient(ellipse_at_center,#39293e_0%,#0c0c20_60%,#050611_100%)]">
@@ -88,7 +89,7 @@ export function MemoryReel({movie, onOpenChange}: {
               onWaiting={()=>setWaiting(true)}
               onCanPlay={()=>setWaiting(false)}
               onError={()=>{setError(true);setWaiting(false);setVideoPlaying(false);}}
-              onEnded={()=>{setEnded(true);setWaiting(false);setVideoPlaying(false);}} />
+              onEnded={()=>{setEnded(true);setWaiting(false);setVideoPlaying(false); if (musicEnabled) dialog.current?.close();}} />
             {waiting && !error && <span role="status" className="pointer-events-none absolute inset-x-0 top-1/2 text-center text-sm drop-shadow-lg">Loading…</span>}
             {(ended || error) && (
               <motion.div initial={reduced ? false : {opacity:0}} animate={{opacity:1}}

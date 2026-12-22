@@ -1,149 +1,151 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
-import { Volume2, VolumeX } from "lucide-react";
-import { siteConfig } from "@/data/siteConfig";
-import { useMediaAvailability } from "@/hooks/useMediaAvailability";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownUp, Music2, X } from "lucide-react";
 import { useProgress } from "@/hooks/useProgress";
 
-const TARGET_VOLUME = 0.24;
-const FADE_MS = 650;
+const short = "TO4nGSvbMig";
+type Player = {
+  playVideo(): void;
+  pauseVideo(): void;
+  getPlayerState(): number;
+  destroy(): void;
+};
+type YouTube = {
+  Player: new (el: HTMLIFrameElement, options: {
+    events: { onReady(): void; onStateChange(e: { data:number }):void;
+      onAutoplayBlocked():void; onError():void };
+  }) => Player;
+};
+type Host = Window & { YT?: YouTube; onYouTubeIframeAPIReady?: () => void };
 
 export function MusicPlayer() {
-  const status = useMediaAvailability(siteConfig.assets.music);
-  const {
-    musicEnabled,
-    setMusicEnabled,
-    setMusicAvailable,
-    videoPlaying,
-    musicGestureTick,
-  } = useProgress();
+  const {musicEnabled,setMusicEnabled} = useProgress();
+  return <button type="button" onClick={() => setMusicEnabled(!musicEnabled)}
+    aria-expanded={musicEnabled} aria-label={musicEnabled ? "Close music" : "Play music"}
+    className="inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-midnight/70 px-3 py-1 text-xs text-champagne">
+    <Music2 size={14}/> Music
+  </button>;
+}
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const fadeFrameRef = useRef<number | null>(null);
-  const wasPlayingBeforeVideoRef = useRef(false);
+// Only one iframe lives in the persistent layout, even when the nav changes size.
+export function MusicDock() {
+  const { musicEnabled, setMusicEnabled, videoPlaying, showIntro } = useProgress();
+  const mount = useRef<HTMLDivElement>(null);
+  const [top,setTop] = useState(false);
+  const [fallback,setFallback] = useState(false);
+  const [blocked,setBlocked] = useState(false);
+  const [covered,setCovered] = useState(false);
+  const sync = useRef<() => void>(()=>{});
+  const busy = useRef(false);
+
+  useEffect(()=>{
+    busy.current = videoPlaying || showIntro;
+    sync.current();
+  },[videoPlaying, showIntro]);
 
   useEffect(() => {
-    setMusicAvailable(status === "available");
-  }, [status, setMusicAvailable]);
+    const node = mount.current;
+    if (!musicEnabled || !node) return;
+    const host = window as Host;
+    let player: Player | undefined;
+    let disposed = false, ready = false, resume = false;
+    let suspended = false;
+    setFallback(false);
+    setBlocked(false);
+    const iframe = document.createElement("iframe");
+    const params = new URLSearchParams({
+      enablejsapi:"1", origin:location.origin, playsinline:"1", loop:"1", playlist:short,
+      controls:"1", rel:"0",
+    });
+    iframe.title = "Piyaa’s song on YouTube";
+    iframe.width = "100%";
+    iframe.height = "200";
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.src = "https://www.youtube.com/embed/" + short + "?" + params;
+    node.replaceChildren(iframe);
 
-  const fadeTo = useCallback((targetVol: number, onDone?: () => void) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (fadeFrameRef.current) {
-      window.cancelAnimationFrame(fadeFrameRef.current);
-      fadeFrameRef.current = null;
-    }
-
-    const startVol = audio.volume;
-    const startTime = performance.now();
-
-    const step = (now: number) => {
-      const elapsed = now - startTime;
-      const ratio = Math.min(1, elapsed / FADE_MS);
-      const nextVol = startVol + (targetVol - startVol) * ratio;
-      audio.volume = Math.max(0, Math.min(1, nextVol));
-
-      if (ratio < 1) {
-        fadeFrameRef.current = window.requestAnimationFrame(step);
-      } else {
-        fadeFrameRef.current = null;
-        onDone?.();
+    function reconcile() {
+      if (disposed) return;
+      const pause = busy.current || document.hidden || !!document.querySelector("dialog[open]") ||
+        Array.from(document.querySelectorAll("video")).some(v=>!v.paused && !v.ended);
+      setCovered(pause);
+      if (!ready || !player || pause === suspended) return;
+      suspended = pause;
+      if (pause) {
+        const state = player.getPlayerState();
+        resume = state === 1 || state === 3;
+        player.pauseVideo();
+      } else if (resume) {
+        resume = false;
+        player.playVideo();
       }
-    };
-
-    fadeFrameRef.current = window.requestAnimationFrame(step);
-  }, []);
-
-  const startPlayback = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio || status !== "available") return;
-    try {
-      audio.volume = 0;
-      await audio.play();
-      fadeTo(TARGET_VOLUME);
-    } catch {
-      // Autoplay blocked until user clicks music toggle directly
     }
-  }, [fadeTo, status]);
+    sync.current = reconcile;
+    const watch = new MutationObserver(reconcile);
+    watch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open"]});
+    document.addEventListener("visibilitychange",reconcile);
+    const events = ["play","pause","ended"];
+    events.forEach(name=>document.addEventListener(name,reconcile,true));
+    reconcile();
 
-  // If user interacted with intro CTA and already preferred music ON, gently start it
-  useEffect(() => {
-    if (musicGestureTick > 0 && musicEnabled && status === "available" && !videoPlaying) {
-      void startPlayback();
+    const timer = window.setTimeout(()=>{ if (!ready) setFallback(true); },12000);
+    function attach() {
+      if (disposed || player || !host.YT?.Player) return;
+      player = new host.YT.Player(iframe,{events:{
+        onReady() {
+          if (disposed) return;
+          ready = true;
+          setFallback(false);
+          reconcile();
+          if (!suspended) player?.playVideo();
+        },
+        onStateChange({data}) {
+          if (disposed) return;
+          if (data === 1) {
+            setBlocked(false);
+            if (suspended) player?.pauseVideo();
+          }
+        },
+        onAutoplayBlocked() { if (!disposed) setBlocked(true); },
+        onError() { if (!disposed) setFallback(true); },
+      }});
     }
-  }, [musicGestureTick, musicEnabled, status, videoPlaying, startPlayback]);
-
-  // Pause music while video plays; resume only if previously enabled
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || status !== "available") return;
-
-    if (videoPlaying) {
-      wasPlayingBeforeVideoRef.current = !audio.paused && musicEnabled;
-      if (!audio.paused) {
-        fadeTo(0, () => {
-          audio.pause();
-        });
-      }
-    } else if (wasPlayingBeforeVideoRef.current && musicEnabled) {
-      wasPlayingBeforeVideoRef.current = false;
-      void startPlayback();
+    host.onYouTubeIframeAPIReady = attach;
+    if (host.YT?.Player) attach();
+    else if (!document.getElementById("piyaa-yt")) {
+      const script = document.createElement("script");
+      script.id = "piyaa-yt";
+      script.src = "https://www.youtube.com/iframe_api";
+      script.onerror = () => {script.remove(); if (!disposed) setFallback(true);};
+      document.head.appendChild(script);
     }
-  }, [videoPlaying, musicEnabled, status, fadeTo, startPlayback]);
-
-  useEffect(() => {
     return () => {
-      if (fadeFrameRef.current) {
-        window.cancelAnimationFrame(fadeFrameRef.current);
-      }
+      disposed = true;
+      clearTimeout(timer);
+      watch.disconnect();
+      events.forEach(name=>document.removeEventListener(name,reconcile,true));
+      document.removeEventListener("visibilitychange",reconcile);
+      if (host.onYouTubeIframeAPIReady === attach) delete host.onYouTubeIframeAPIReady;
+      sync.current = ()=>{};
+      player?.destroy();
+      node.replaceChildren();
     };
-  }, []);
+  },[musicEnabled]);
 
-  const toggleMusic = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio || status !== "available") return;
-
-    if (musicEnabled && !audio.paused) {
-      setMusicEnabled(false);
-      fadeTo(0, () => {
-        audio.pause();
-      });
-    } else {
-      setMusicEnabled(true);
-      if (!videoPlaying) {
-        await startPlayback();
-      }
-    }
-  }, [musicEnabled, status, videoPlaying, setMusicEnabled, fadeTo, startPlayback]);
-
-  if (status !== "available") {
-    return null;
-  }
-
+  if (!musicEnabled) return null;
   return (
-    <>
-      <audio
-        ref={audioRef}
-        src={siteConfig.assets.music}
-        loop
-        preload="none"
-        aria-hidden="true"
-      />
-      <button
-        type="button"
-        onClick={toggleMusic}
-        aria-label={musicEnabled ? "Mute background music" : "Play background music"}
-        aria-pressed={musicEnabled}
-        title={musicEnabled ? "Mute music" : "Play soft music"}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-champagne/25 bg-deepspace/70 text-moonlight/85 transition hover:border-champagne/55 hover:text-champagne focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
-      >
-        {musicEnabled ? (
-          <Volume2 className="h-3.5 w-3.5 text-champagne" />
-        ) : (
-          <VolumeX className="h-3.5 w-3.5 text-moonlight/65" />
-        )}
-      </button>
-    </>
+    <aside aria-label="YouTube music" hidden={covered}
+      className={`fixed left-2 z-50 w-[224px] max-w-[calc(100vw-16px)] rounded-2xl border border-champagne/35 bg-[#0b1021] p-1.5 text-moonlight shadow-2xl md:left-5 md:w-[300px] ${top ? "top-[min(6rem,15vh)]" : "bottom-[max(.75rem,env(safe-area-inset-bottom))]"}`}>
+      <div className="flex items-center gap-2 px-1 pb-1 text-xs text-champagne">
+        <span className="mr-auto">{blocked ? "Tap ▶ to play" : "For Piyaa ♡"}</span>
+        <button onClick={()=>setTop(t=>!t)} aria-label="Move music player" className="p-2"><ArrowDownUp size={15}/></button>
+        <button onClick={()=>setMusicEnabled(false)} aria-label="Stop music" className="p-2"><X size={16}/></button>
+      </div>
+      <div ref={mount} className="h-[200px] bg-black" />
+      {fallback && <a className="block py-2 text-center text-xs underline" target="_blank" rel="noopener noreferrer"
+        href={"https://www.youtube.com/shorts/"+short}>Open song on YouTube ↗</a>}
+    </aside>
   );
 }
