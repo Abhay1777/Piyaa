@@ -1,139 +1,180 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Heart, Maximize2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
+import { useProgress } from "@/hooks/useProgress";
+import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 
-export function PhotoFrame() {
-  const [imgFailed, setImgFailed] = useState(false);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+const seen = "piyaa-moonlight-seen";
+const clamp = (x: number) => Math.max(0, Math.min(1, x));
+function smooth(x: number) {
+  const t = clamp(x);
+  return t * t * (3 - 2 * t);
+}
+
+// Match the crop of the final photograph, including the right-aligned face.
+function constellation(photo: HTMLImageElement, w: number, h: number) {
+  const sample = document.createElement("canvas");
+  const step = Math.sqrt(w * h / (w < 650 ? 10800 : 19000));
+  const cols = sample.width = Math.ceil(w / step);
+  const rows = sample.height = Math.ceil(h / step);
+  const ctx = sample.getContext("2d")!;
+  const scale = Math.max(w / photo.naturalWidth, h / photo.naturalHeight);
+  const dw = photo.naturalWidth * scale, dh = photo.naturalHeight * scale;
+  ctx.scale(cols / w, rows / h);
+  ctx.drawImage(photo, (w - dw) * 0.89, (h - dh) * 0.19, dw, dh);
+  const data = ctx.getImageData(0, 0, cols, rows).data;
+  const points = [];
+  for (let i = 0; i < cols * rows; ++i) {
+    const light = data[i * 4] / 255;
+    if (light < 0.1 || Math.random() > light * 1.65) continue;
+    const x = ((i % cols) + 0.5) * w / cols;
+    const y = (Math.floor(i / cols) + 0.5) * h / rows;
+    const radius = Math.sqrt(Math.random());
+    const arm = i % 5;
+    points.push({ x, y, light, radius,
+      angle: arm * Math.PI * 0.4 + radius * 4.5 + (Math.random() - 0.5) * 0.55,
+      delay: Math.random() * 1.6 + radius * 0.65,
+      size: step * (0.22 + light * 0.74),
+    });
+  }
+  return points;
+}
+
+function Portrait({ close }: { close: () => void }) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
+  const reduced = useReducedMotionSafe();
+  const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [run, setRun] = useState(0);
 
   useEffect(() => {
-    if (!lightboxOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxOpen(false);
+    const node = modal.current!;
+    node.showModal();
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      node.close();
+      document.body.style.overflow = before;
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxOpen]);
+  }, []);
+
+  useEffect(() => {
+    const img = photo.current!, layer = canvas.current!;
+    const ctx = layer.getContext("2d");
+    const finish = () => {
+      img.style.opacity = "1";
+      layer.style.opacity = "0";
+      setDone(true);
+    };
+    if (reduced || !ctx) { finish(); return; }
+    img.style.opacity = "0";
+    layer.style.opacity = "1";
+    let cancelled = false, frame = 0, start = 0, previous = 0;
+    let w = 0, h = 0, points: ReturnType<typeof constellation> = [];
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 40;
+    const g = glow.getContext("2d")!;
+    const gradient = g.createRadialGradient(20, 20, 0, 20, 20, 20);
+    gradient.addColorStop(0, "#fffef3");
+    gradient.addColorStop(0.18, "#ffe5a9");
+    gradient.addColorStop(0.4, "rgba(255,186,95,.4)");
+    gradient.addColorStop(1, "rgba(255,174,74,0)");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 40, 40);
+    function draw(now: number) {
+      if (cancelled || !ctx) return;
+      if (!start) start = now;
+      if (document.hidden) {
+        start += now - previous;
+      } else if (previous && now - previous > 250) {
+        start += now - previous - 50;
+      }
+      previous = now;
+      const t = (now - start) / 1000;
+      if (t >= 8) { finish(); return; }
+      if (w !== layer.clientWidth || h !== layer.clientHeight) {
+        w = layer.clientWidth;
+        h = layer.clientHeight;
+        if (!w || !h) { frame = requestAnimationFrame(draw); return; }
+        const dpr = Math.min(1.6, window.devicePixelRatio || 1);
+        layer.width = w * dpr;
+        layer.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        points = constellation(img, w, h);
+      }
+      const reveal = smooth((t - 6.05) / 1.95);
+      layer.style.opacity = String(1 - reveal);
+      img.style.opacity = String(reveal);
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+      const span = Math.hypot(w, h) * 0.57;
+      for (const p of points) {
+        const k = smooth((t - 1.55 - p.delay) / 2.85);
+        const theta = p.angle + t * (1.55 - p.radius * 0.58);
+        const r = span * p.radius * (1 - 0.68 * smooth(t / 4.6));
+        const x = (w / 2 + Math.cos(theta) * r) * (1 - k) + p.x * k;
+        const y = (h / 2 + Math.sin(theta) * r) * (1 - k) + p.y * k;
+        if (x < -10 || x > w + 10 || y < -10 || y > h + 10) continue;
+        const size = p.size * (2.2 + 0.35 * k);
+        ctx.globalAlpha = (0.22 + 0.78 * smooth(t / 1.2)) *
+          ((0.48 + 0.22 * Math.sin(p.angle * 29 + t * 3)) * (1 - k) + k * p.light);
+        ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    img.decode().then(() => {
+      if (!cancelled) frame = requestAnimationFrame(draw);
+    }).catch(() => { if (!cancelled) finish(); });
+    return () => { cancelled = true; cancelAnimationFrame(frame); };
+  }, [reduced, run]);
 
   return (
-    <>
-      <motion.figure
-        initial={{ opacity: 0, y: 26, rotate: -4.5, scale: 0.94 }}
-        whileInView={{ opacity: 1, y: 0, rotate: -2, scale: 1 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative mx-auto w-[min(270px,78vw)] sm:w-[300px]"
-      >
-        {/* Subtle moonlight glow behind polaroid */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-[radial-gradient(circle,rgba(232,206,154,0.16)_0%,rgba(196,181,253,0.08)_50%,transparent_75%)] blur-xl"
-        />
-
-        {/* Subtle tape strip accent */}
-        <div
-          aria-hidden="true"
-          className="absolute -top-3 left-1/2 z-20 h-6 w-20 -translate-x-1/2 rotate-[2deg] rounded-[2px] border border-champagne/25 bg-[#e8ce9a]/22 backdrop-blur-[2px]"
-        />
-
-        <div className="animate-soft-float relative z-10 rounded-[6px] bg-[#f8f5ef] p-3 pb-5 shadow-[0_24px_60px_rgba(3,5,14,0.68),0_2px_10px_rgba(0,0,0,0.3)] sm:p-3.5 sm:pb-6">
-          <button
-            type="button"
-            onClick={() => {
-              if (!imgFailed) setLightboxOpen(true);
-            }}
-            aria-label={
-              imgFailed
-                ? siteConfig.hero.photoCaption
-                : "View Priyaa's photo in fullscreen"
-            }
-            className="group relative block w-full overflow-hidden rounded-[3px] bg-[#11172a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne"
-          >
-            {!imgFailed ? (
-              <div className="relative aspect-[4/5] w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={siteConfig.assets.photo}
-                  alt={siteConfig.hero.photoAlt}
-                  fetchPriority="high"
-                  onError={() => setImgFailed(true)}
-                  className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03]"
-                />
-                <span className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-midnight/55 text-moonlight/90 opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </span>
-              </div>
-            ) : (
-              <div className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3.5 bg-[radial-gradient(ellipse_at_50%_30%,#1a2342_0%,#0d1326_100%)] px-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-champagne/30 bg-champagne/10">
-                  <Heart
-                    className="h-6 w-6 text-blush/90"
-                    fill="rgba(247,198,217,0.35)"
-                    strokeWidth={1.6}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <p className="font-handwriting text-[1.28rem] text-moonlight/90">
-                    {siteConfig.hero.missingPhotoHint}
-                  </p>
-                </div>
-              </div>
-            )}
-          </button>
-
-          <figcaption className="mt-3.5 text-center font-handwriting text-[1.45rem] leading-none text-[#1f2438]">
-            {siteConfig.hero.photoCaption}
-          </figcaption>
+    <dialog ref={modal} aria-label="Priyaa in starlight" onCancel={close}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-[#050612] p-0 text-moonlight backdrop:bg-midnight">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={photo} src={siteConfig.assets.photo} alt="Priyaa smiling" onError={() => setFailed(true)}
+        className="absolute inset-0 h-full w-full object-cover opacity-0" style={{objectPosition:"89% 19%"}} />
+      <canvas aria-hidden ref={canvas} className="absolute inset-0 h-full w-full" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent landscape:bg-gradient-to-r" />
+      {done || failed ? (
+        <div className="absolute inset-x-0 bottom-[max(2rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-4 landscape:right-auto landscape:left-[8vw] landscape:bottom-[15vh]">
+          <p className="font-handwriting text-4xl text-champagne sm:text-5xl">Tu woh roshni hai…</p>
+          <div className="flex items-center gap-3">
+            {!reduced && !failed && <button aria-label="Replay lights" onClick={() => { setDone(false); setRun(n => n+1); }}
+              className="rounded-full border border-white/45 bg-black/40 p-3"><RotateCcw size={18}/></button>}
+            <button onClick={close} className="rounded-full bg-moonlight px-7 py-3 text-sm text-midnight">Continue →</button>
+          </div>
         </div>
-      </motion.figure>
+      ) : <button onClick={close} className="absolute right-5 top-[max(1.5rem,env(safe-area-inset-top))] rounded-full bg-black/40 px-4 py-2 text-xs text-white/80">Skip</button>}
+    </dialog>
+  );
+}
 
-      {/* Fullscreen Lightbox */}
-      <AnimatePresence>
-        {lightboxOpen && !imgFailed && (
-          <motion.div
-            key="photo-lightbox"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Fullscreen photograph of Priyaa"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setLightboxOpen(false)}
-            className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#04060e]/92 p-4 backdrop-blur-md sm:p-8"
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              aria-label="Close photo view"
-              className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-10 w-10 items-center justify-center rounded-full border border-moonlight/20 bg-deepspace/70 text-moonlight transition hover:border-champagne/60 hover:text-champagne focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative max-h-[84dvh] max-w-[92vw] rounded-lg bg-[#f8f5ef] p-2.5 pb-4 shadow-[0_24px_80px_rgba(0,0,0,0.75)] sm:p-3.5 sm:pb-5"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={siteConfig.assets.photo}
-                alt={siteConfig.hero.photoAlt}
-                className="max-h-[72dvh] max-w-[85vw] rounded-[3px] object-contain"
-              />
-              <p className="mt-2.5 text-center font-handwriting text-[1.4rem] text-[#1f2438]">
-                {siteConfig.hero.photoCaption}
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+export function PhotoFrame() {
+  const { hydrated, showIntro } = useProgress();
+  const [open, setOpen] = useState(false);
+  const gift = useRef(false);
+  useEffect(() => {
+    if (!hydrated) return;
+    if (showIntro) { gift.current = true; return; }
+    try { if (!gift.current && sessionStorage.getItem(seen)) return; } catch {}
+    const timer = window.setTimeout(() => setOpen(true), gift.current ? 550 : 0);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, showIntro]);
+  function close() {
+    try { sessionStorage.setItem(seen, "1"); } catch {}
+    setOpen(false);
+  }
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="relative overflow-hidden rounded-full border border-champagne/50 bg-midnight px-7 py-3 font-emotional text-xl text-champagne">
+        <RotateCcw className="mr-2 inline" size={17}/>Replay the lights
+      </button>
+      {open && <Portrait close={close} />}
     </>
   );
 }

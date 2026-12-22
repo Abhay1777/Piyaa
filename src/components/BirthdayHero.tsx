@@ -55,11 +55,11 @@ export function BirthdayHero() {
         className="my-10 h-px w-24 bg-gradient-to-r from-transparent via-champagne/60 to-transparent sm:my-12"
       />
 
-      {/* Photo + Initial Dancing Cat companion beside her photograph */}
+      {/* Portrait replay and dancing cat */}
       <div className="relative flex w-full flex-col items-center justify-center md:flex-row md:items-end md:justify-center md:gap-8">
         <PhotoFrame />
 
-        {/* Side companion intro cat visible right beside the polaroid on desktop/tablet;
+        {/* Side companion intro cat visible right beside the portrait on desktop/tablet;
             sticky corner cat remains available everywhere while scrolling */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}

@@ -13,8 +13,7 @@ export const siteConfig = {
 
   assets: {
     catGif: withBasePath("/cat.gif"),
-    photo: withBasePath("/images/bluep.webp"),
-    revealCutout: withBasePath("/images/bluep.png"),
+    photo: withBasePath("/images/moonlight.webp"),
     revealLittlePink: withBasePath("/images/littlepink.webp"),
     revealSaree: withBasePath("/images/saree.webp"),
     revealPink: withBasePath("/images/pink.webp"),
