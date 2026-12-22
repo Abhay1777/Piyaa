@@ -98,7 +98,7 @@ export const siteConfig = {
   },
 
   storageKey: "for-my-piyaa-progress-v1",
-  musicPrefKey: "for-my-piyaa-music-pref-v1",
+  musicPrefKey: "for-my-piyaa-background-music-v2",
 };
 
 export type NavId = (typeof siteConfig.navItems)[number]["id"];

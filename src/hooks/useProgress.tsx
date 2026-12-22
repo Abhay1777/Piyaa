@@ -97,7 +97,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [catMuted, setCatMuted] = useState(false);
   const [catCelebrating, setCatCelebrating] = useState(false);
-  const [musicEnabled, setMusicEnabledState] = useState(false);
+  const [musicEnabled, setMusicEnabledState] = useState(true);
   const [musicAvailable, setMusicAvailable] = useState(false);
   const [musicGestureTick, setMusicGestureTick] = useState(0);
   const [relivePending, setRelivePending] = useState(false);
@@ -126,8 +126,8 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       }
 
       const pref = window.localStorage.getItem(siteConfig.musicPrefKey);
-      if (pref === "on") {
-        setMusicEnabledState(true);
+      if (pref === "off") {
+        setMusicEnabledState(false);
       }
     } catch {
       setShowIntro(true);

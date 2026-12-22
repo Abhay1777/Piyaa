@@ -1,65 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowDownUp, Music2, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { useProgress } from "@/hooks/useProgress";
-
-const embed = "https://audio.com/embed/v2/audio/1848246945221398?theme=light&layout=fixed&cover=true&footer=true&author=true&watermark=true";
-const author = "https://audio.com/purvi-1848246786179965";
+import { siteConfig } from "@/data/siteConfig";
 
 export function MusicPlayer() {
-  const {musicEnabled,setMusicEnabled} = useProgress();
-  return <button type="button" onClick={() => setMusicEnabled(!musicEnabled)}
-    aria-expanded={musicEnabled} aria-label={musicEnabled ? "Close music" : "Play music"}
-    className="inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-midnight/70 px-3 py-1 text-xs text-champagne">
-    <Music2 size={14}/> Music
-  </button>;
+  const { musicEnabled, setMusicEnabled } = useProgress();
+  const Icon = musicEnabled ? Volume2 : VolumeX;
+  return (
+    <button type="button" aria-pressed={musicEnabled} aria-label="Background music"
+      data-music-toggle onClick={() => setMusicEnabled(!musicEnabled)}
+      className="inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-midnight/70 px-3 py-1 text-xs text-champagne">
+      <Icon size={14}/> Music {musicEnabled ? "On" : "Off"}
+    </button>
+  );
 }
 
+// One persistent element keeps its position through navigation and video pauses.
 export function MusicDock() {
-  const { musicEnabled, setMusicEnabled, videoPlaying, showIntro } = useProgress();
-  const [top, setTop] = useState(false);
-  const [covered, setCovered] = useState(false);
-  const [compact, setCompact] = useState(false);
+  const { hydrated, musicEnabled, videoPlaying } = useProgress();
+  const audio = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    if (!musicEnabled) { setCompact(false); return; }
-    if (videoPlaying) setCompact(false);
-    const sync = () => setCovered(!!document.querySelector("dialog[open]") ||
-      Array.from(document.querySelectorAll("video")).some(v => !v.paused && !v.ended));
-    const watcher = new MutationObserver(sync);
-    watcher.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"], childList: true });
+    const track = audio.current;
+    if (!track || !hydrated) return;
+    track.volume = 0.35;
+    function sync() {
+      if (!track) return;
+      const blocked = !musicEnabled || videoPlaying || document.hidden ||
+        !!document.querySelector("dialog[open]") ||
+        Array.from(document.querySelectorAll("video")).some(v => !v.paused && !v.ended);
+      if (blocked) track.pause();
+      else if (track.paused) void track.play().catch(() => {
+        // Browsers may require a gesture. Retry on the next tap or keypress.
+      });
+    }
+    function gesture(e: Event) {
+      if (e.target instanceof Element && e.target.closest("[data-music-toggle]")) return;
+      sync();
+    }
+    function media(e: Event) {
+      if (e.target instanceof HTMLVideoElement) sync();
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    const gestures = ["click", "keydown", "touchend"];
     const events = ["play", "pause", "ended"];
-    events.forEach(name => document.addEventListener(name, sync, true));
+    gestures.forEach(name => document.addEventListener(name, gesture, true));
+    events.forEach(name => document.addEventListener(name, media, true));
+    document.addEventListener("visibilitychange", sync);
     sync();
     return () => {
-      watcher.disconnect();
-      events.forEach(name => document.removeEventListener(name, sync, true));
+      observer.disconnect();
+      gestures.forEach(name => document.removeEventListener(name, gesture, true));
+      events.forEach(name => document.removeEventListener(name, media, true));
+      document.removeEventListener("visibilitychange", sync);
+      track.pause();
     };
-  }, [musicEnabled, videoPlaying]);
+  }, [hydrated, musicEnabled, videoPlaying]);
 
-  // Unmount the cross-origin player during videos. Hiding it alone leaves audio playing.
-  if (!musicEnabled || videoPlaying || showIntro || covered) return null;
-  return (
-    <aside aria-label="Audio.com music"
-      className={`fixed left-2 z-50 max-w-[calc(100vw-16px)] rounded-2xl border border-champagne/35 bg-[#0b1021] p-1.5 text-moonlight shadow-2xl md:left-5 ${compact ? "w-auto" : "w-[514px]"} ${top ? "top-[6rem]" : "bottom-[max(.75rem,env(safe-area-inset-bottom))]"}`}>
-      <div className="flex items-center gap-2 px-1 text-xs text-champagne">
-        <button type="button" className="mr-auto flex items-center gap-2 p-2" aria-expanded={!compact}
-          onClick={() => setCompact(c => !c)}>
-          <Music2 size={14}/> {compact ? "Show song" : "Minimize"}
-        </button>
-        <button onClick={() => setTop(t => !t)} aria-label="Move music player" className="p-2"><ArrowDownUp size={15}/></button>
-        <button onClick={() => { setCompact(false); setMusicEnabled(false); }} aria-label="Stop music" className="p-2"><X size={16}/></button>
-      </div>
-      <div hidden={compact}>
-        <iframe title="Chaand Baaliyan by Aditya A. on Audio.com" src={embed}
-          className="block h-[235px] w-full rounded-xl border-0" data-audiocom-embed="" />
-        <div className="flex flex-wrap justify-center gap-x-4 py-2 text-xs text-moonlight/80">
-          <a href={author} target="_blank" rel="noopener noreferrer">@purvi-1848246786179965</a>
-          <a href={author + "/audio/chaand-baaliyan-aditya-a-trending-song-official-video"}
-            target="_blank" rel="noopener noreferrer" className="underline">Open song ↗</a>
-        </div>
-      </div>
-    </aside>
-  );
+  return <audio hidden ref={audio} loop preload="none" src={siteConfig.assets.music}/>;
 }
