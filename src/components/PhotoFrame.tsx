@@ -24,7 +24,7 @@ export function PhotoFrame() {
         initial={{ opacity: 0, y: 26, rotate: -4.5, scale: 0.94 }}
         whileInView={{ opacity: 1, y: 0, rotate: -2, scale: 1 }}
         viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative mx-auto w-[min(270px,78vw)] sm:w-[300px]"
       >
         {/* Subtle moonlight glow behind polaroid */}
@@ -58,6 +58,7 @@ export function PhotoFrame() {
                 <img
                   src={siteConfig.assets.photo}
                   alt={siteConfig.hero.photoAlt}
+                  fetchPriority="high"
                   onError={() => setImgFailed(true)}
                   className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03]"
                 />
@@ -77,9 +78,6 @@ export function PhotoFrame() {
                 <div className="space-y-1">
                   <p className="font-handwriting text-[1.28rem] text-moonlight/90">
                     {siteConfig.hero.missingPhotoHint}
-                  </p>
-                  <p className="font-ui text-[0.68rem] tracking-wide text-moonlight/45">
-                    Add public/images/priya.jpg
                   </p>
                 </div>
               </div>

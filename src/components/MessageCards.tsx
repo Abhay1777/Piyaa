@@ -47,7 +47,7 @@ export function MessageCards() {
   const playCard8Reveal = activeCard.id === 8 && prevCardId === 7;
   const playCard9Reveal = activeCard.id === 9 && prevCardId === 8;
 
-  // Preload all three optimized transparent PNG cutouts before reaching Card 6
+  // Decode the transparent cutouts before reaching Card 6
   useEffect(() => {
     const urls = [
       siteConfig.assets.revealLittlePink,
@@ -57,6 +57,7 @@ export function MessageCards() {
     urls.forEach((src) => {
       const img = new window.Image();
       img.src = src;
+      void img.decode().catch(() => {});
     });
   }, []);
 

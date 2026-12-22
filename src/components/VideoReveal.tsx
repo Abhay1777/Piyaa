@@ -16,7 +16,6 @@ import {
   VolumeX,
 } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
-import { useMediaAvailability } from "@/hooks/useMediaAvailability";
 import { useProgress } from "@/hooks/useProgress";
 import { cn } from "@/utils/cn";
 
@@ -27,7 +26,7 @@ function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export function VideoReveal() {
+export function VideoReveal({ clip }: { clip?: string }) {
   const router = useRouter();
   const {
     progress,
@@ -37,8 +36,7 @@ export function VideoReveal() {
     setVideoPlaying,
   } = useProgress();
 
-  const videoStatus = useMediaAvailability(siteConfig.assets.video);
-  const posterStatus = useMediaAvailability(siteConfig.assets.videoPoster);
+
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -86,10 +84,10 @@ export function VideoReveal() {
 
   // If user revisited after already completing video, show replay + next button nicely
   useEffect(() => {
-    if (progress.videoCompleted && videoStatus === "available" && !isPlaying) {
+    if (progress.videoCompleted && !!clip && !isPlaying) {
       setRevealNext(true);
     }
-  }, [progress.videoCompleted, videoStatus, isPlaying]);
+  }, [progress.videoCompleted, clip, isPlaying]);
 
   const togglePlay = async () => {
     const video = videoRef.current;
@@ -175,7 +173,7 @@ export function VideoReveal() {
     setSkyMood({ dimmed: false, starsApart: false, brightness: 0.78, warmth: 0.48 });
   };
 
-  const videoAvailable = videoStatus === "available" && !loadError;
+  const videoAvailable = !!clip && !loadError;
 
   return (
     <motion.section
@@ -196,7 +194,7 @@ export function VideoReveal() {
         ref={containerRef}
         className="relative mt-7 w-full overflow-hidden rounded-3xl border border-champagne/28 bg-[#050812] shadow-[0_24px_72px_rgba(0,0,0,0.72)]"
       >
-        {videoStatus === "checking" && (
+        {!clip && (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 text-moonlight/65">
             <Loader2 className="h-6 w-6 animate-spin text-champagne" />
             <span className="text-xs tracking-wide">Preparing your surprise...</span>
@@ -208,10 +206,9 @@ export function VideoReveal() {
             <div className="relative flex max-h-[68dvh] min-h-[240px] w-full items-center justify-center bg-black">
               <video
                 ref={videoRef}
-                src={siteConfig.assets.video}
-                poster={posterStatus === "available" ? siteConfig.assets.videoPoster : undefined}
+                src={clip}
                 playsInline
-                preload="metadata"
+                preload="auto"
                 onClick={togglePlay}
                 onLoadedMetadata={(e) => {
                   setDuration(e.currentTarget.duration || 0);
@@ -354,7 +351,7 @@ export function VideoReveal() {
         )}
 
         {/* Graceful missing-video / error placeholder */}
-        {(videoStatus === "missing" || loadError) && (
+        {loadError && (
           <div className="flex aspect-video min-h-[260px] w-full flex-col items-center justify-center gap-4 bg-[radial-gradient(ellipse_at_center,#141c36_0%,#080b18_100%)] px-6 py-10 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full border border-champagne/35 bg-champagne/10 text-champagne">
               {loadError ? (

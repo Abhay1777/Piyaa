@@ -547,9 +547,9 @@ export function CinematicCutoutReveal({
                   opacity: 0,
                   y: -10,
                   scale: 0.97,
-                  transition: { duration: 0.6, ease: "easeInOut" },
+                  transition: { duration: 0.35, ease: "easeInOut" },
                 }}
-                transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute inset-x-0 bottom-0 flex h-full items-end justify-center bg-transparent"
               >
                 <motion.img

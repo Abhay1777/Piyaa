@@ -13,11 +13,11 @@ export const siteConfig = {
 
   assets: {
     catGif: withBasePath("/cat.gif"),
-    photo: withBasePath("/images/priya.jpg"),
+    photo: withBasePath("/images/bluep.webp"),
     revealCutout: withBasePath("/images/bluep.png"),
-    revealLittlePink: withBasePath("/images/littlepink.png"),
-    revealSaree: withBasePath("/images/saree.png"),
-    revealPink: withBasePath("/images/pink.png"),
+    revealLittlePink: withBasePath("/images/littlepink.webp"),
+    revealSaree: withBasePath("/images/saree.webp"),
+    revealPink: withBasePath("/images/pink.webp"),
     video: withBasePath("/videos/birthday.mp4"),
     videoPoster: withBasePath("/images/video-cover.jpg"),
     music: withBasePath("/audio/music.mp3"),
