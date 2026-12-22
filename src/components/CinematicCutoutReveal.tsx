@@ -44,7 +44,7 @@ const PHOTO_MAP: Record<Exclude<CinematicCardId, 6>, { src: string; alt: string;
     src: siteConfig.assets.revealTogether,
     alt: "Priyaa and a friend smiling together",
     key: "together",
-    maskBottom: "linear-gradient(to bottom, black 81%, transparent 99%)",
+    maskBottom: "linear-gradient(to bottom, black 76%, transparent 90%)",
   },
 };
 
@@ -285,7 +285,7 @@ export function CinematicCutoutReveal({
           className="pointer-events-none absolute left-1/2 top-[43%] z-0 -translate-x-1/2 -translate-y-1/2"
           animate={{
             scale: cardId === 6 ? 0.94 : moonLit ? (cardId === 8 ? 1.04 : 1) : 0.94,
-            opacity: cardId === 9 ? 0.72 : 1,
+            opacity: cardId === 10 ? 0.26 : cardId === 9 ? 0.72 : 1,
           }}
           transition={{ duration: 1.25, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -464,7 +464,7 @@ export function CinematicCutoutReveal({
           aria-hidden="true"
           initial={false}
           animate={{
-            opacity: showLight
+            opacity: cardId === 10 ? 0 : showLight
               ? cardId === 6
                 ? 0.42
                 : moonLit
@@ -550,7 +550,7 @@ export function CinematicCutoutReveal({
         <svg aria-hidden="true" width="0" height="0" className="absolute">
           <defs>
             <filter id="together-matte" colorInterpolationFilters="sRGB">
-              <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0.9 0.9 0.9 0 -0.12" />
+              <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3.8 3.8 3.8 0 -0.45" />
             </filter>
           </defs>
         </svg>
@@ -590,14 +590,16 @@ export function CinematicCutoutReveal({
                   style={{
                     background: "transparent",
                     ...(activePhoto.key === "together" && {
-                      scale: "1.48",
+                      scale: 1.9,
+                      translate: "0 18%",
                       transformOrigin: "bottom center",
                       aspectRatio: "536 / 976",
                       objectFit: "cover",
                       objectPosition: "52% bottom",
                     }),
-                    filter: (activePhoto.key === "together" ? "url(#together-matte) " : "") +
-                      "drop-shadow(0 0 20px rgba(255, 225, 170, 0.25))",
+                    filter: activePhoto.key === "together"
+                      ? "url(#together-matte) brightness(0.93) contrast(1.1) drop-shadow(0 3px 5px rgba(8,11,24,0.4))"
+                      : "drop-shadow(0 0 20px rgba(255, 225, 170, 0.25))",
                     WebkitMaskImage: activePhoto.maskBottom,
                     maskImage: activePhoto.maskBottom,
                   }}
