@@ -97,14 +97,15 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [catMuted, setCatMuted] = useState(false);
   const [catCelebrating, setCatCelebrating] = useState(false);
-  const [musicEnabled, setMusicEnabledState] = useState(true);
+  // Music Off lasts only while this document is open, across all menu changes.
+  const [musicEnabled, setMusicEnabled] = useState(true);
   const [musicAvailable, setMusicAvailable] = useState(false);
   const [musicGestureTick, setMusicGestureTick] = useState(0);
   const [relivePending, setRelivePending] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
 
-  // Hydrate progress & music preference from localStorage
+  // Hydrate progress from localStorage
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(siteConfig.storageKey);
@@ -124,11 +125,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       } else {
         setShowIntro(true);
       }
-
-      const pref = window.localStorage.getItem(siteConfig.musicPrefKey);
-      if (pref === "off") {
-        setMusicEnabledState(false);
-      }
     } catch {
       setShowIntro(true);
     } finally {
@@ -147,15 +143,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
-  }, []);
-
-  const setMusicEnabled = useCallback((enabled: boolean) => {
-    setMusicEnabledState(enabled);
-    try {
-      window.localStorage.setItem(siteConfig.musicPrefKey, enabled ? "on" : "off");
-    } catch {
-      // Ignore storage errors
-    }
   }, []);
 
   const triggerMusicFromGesture = useCallback(() => {
