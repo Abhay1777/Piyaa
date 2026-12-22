@@ -5,7 +5,7 @@ import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { siteConfig } from "@/data/siteConfig";
 import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 
-export type CinematicCardId = 6 | 7 | 8 | 9;
+export type CinematicCardId = 6 | 7 | 8 | 9 | 10;
 
 interface CinematicCutoutRevealProps {
   cardId: CinematicCardId;
@@ -39,6 +39,12 @@ const PHOTO_MAP: Record<Exclude<CinematicCardId, 6>, { src: string; alt: string;
     alt: "Priyaa in pink top and sunglasses",
     key: "pink",
     maskBottom: "linear-gradient(to bottom, black 78%, transparent 93%)",
+  },
+  10: {
+    src: siteConfig.assets.revealTogether,
+    alt: "Priyaa and a friend smiling together",
+    key: "together",
+    maskBottom: "linear-gradient(to bottom, black 81%, transparent 99%)",
   },
 };
 
@@ -120,6 +126,9 @@ export function CinematicCutoutReveal({
       timersRef.current = [
         window.setTimeout(() => setBeat(5), 750), // reveal message cleanly after photo appears
       ];
+    } else if (cardId === 10) {
+      setBeat(2);
+      timersRef.current = [window.setTimeout(() => setBeat(5), 650)];
     } else if (cardId === 9) {
       onStarsAwaken?.("warm");
       if (!playCard9Reveal) {
@@ -181,10 +190,10 @@ export function CinematicCutoutReveal({
   );
 
   const isWarm = cardId === 9;
-  const showLight = cardId === 6 || cardId === 8 || cardId === 9 || (cardId === 7 && beat >= 1);
-  const showPhoto = cardId === 8 || cardId === 9 || (cardId === 7 && beat >= 2);
-  const moonLit = cardId === 8 || cardId === 9 || (cardId === 7 && beat >= 3);
-  const showStars = cardId === 8 || cardId === 9 || (cardId === 7 && beat >= 4);
+  const showLight = cardId === 6 || cardId >= 8 || (cardId === 7 && beat >= 1);
+  const showPhoto = cardId >= 8 || (cardId === 7 && beat >= 2);
+  const moonLit = cardId >= 8 || (cardId === 7 && beat >= 3);
+  const showStars = cardId >= 8 || (cardId === 7 && beat >= 4);
   const showMessage = cardId === 6 || beat >= 5;
 
   const activePhoto = cardId === 6 ? null : PHOTO_MAP[cardId];
@@ -537,7 +546,15 @@ export function CinematicCutoutReveal({
 
         {/* BORDERLESS transparent PNG cutout — NO box, NO card, NO background, NO border, NO circular crop */}
         <div className="pointer-events-none relative z-10 flex h-full w-full items-end justify-center bg-transparent">
-          <AnimatePresence mode="sync">
+          {/* Suppress the black matte on the original WhatsApp photo. */}
+        <svg aria-hidden="true" width="0" height="0" className="absolute">
+          <defs>
+            <filter id="together-matte" colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0.9 0.9 0.9 0 -0.12" />
+            </filter>
+          </defs>
+        </svg>
+        <AnimatePresence mode="sync">
             {showPhoto && activePhoto && !failedKeys[activePhoto.key] && (
               <motion.div
                 key={activePhoto.key}
@@ -572,7 +589,15 @@ export function CinematicCutoutReveal({
                   className="h-full max-h-[295px] w-auto max-w-full bg-transparent object-contain object-bottom sm:max-h-[345px] md:max-h-[365px]"
                   style={{
                     background: "transparent",
-                    filter: "drop-shadow(0 0 20px rgba(255, 225, 170, 0.25))",
+                    ...(activePhoto.key === "together" && {
+                      scale: "1.48",
+                      transformOrigin: "bottom center",
+                      aspectRatio: "536 / 976",
+                      objectFit: "cover",
+                      objectPosition: "52% bottom",
+                    }),
+                    filter: (activePhoto.key === "together" ? "url(#together-matte) " : "") +
+                      "drop-shadow(0 0 20px rgba(255, 225, 170, 0.25))",
                     WebkitMaskImage: activePhoto.maskBottom,
                     maskImage: activePhoto.maskBottom,
                   }}

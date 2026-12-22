@@ -41,7 +41,7 @@ export function MessageCards() {
     activeCard.id === 6 ||
     activeCard.id === 7 ||
     activeCard.id === 8 ||
-    activeCard.id === 9;
+    activeCard.id === 9 || activeCard.id === 10;
 
   const playCard7Sequence = activeCard.id === 7 && prevCardId === 6;
   const playCard8Reveal = activeCard.id === 8 && prevCardId === 7;
@@ -53,6 +53,7 @@ export function MessageCards() {
       siteConfig.assets.revealLittlePink,
       siteConfig.assets.revealSaree,
       siteConfig.assets.revealPink,
+      siteConfig.assets.revealTogether,
     ];
     urls.forEach((src) => {
       const img = new window.Image();
@@ -256,7 +257,7 @@ export function MessageCards() {
         <span>You Are The Light</span>
       </div>
 
-      {/* Main Stage (Card Deck OR Borderless Cinematic Cutout Scene for Cards 6–9) */}
+      {/* Main Stage (Card Deck OR Borderless Cinematic Cutout Scene for Cards 6–10) */}
       <div className="relative z-10 flex min-h-[450px] w-full max-w-[780px] items-center justify-center sm:min-h-[510px]">
         {/* Golden particle heart dissolve when leaving Card 9 for Card 10 */}
         {showHeartDissolve && <GoldenHeartDissolveOverlay key={dissolveKey} />}
