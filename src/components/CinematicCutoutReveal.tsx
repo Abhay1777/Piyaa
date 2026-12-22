@@ -204,7 +204,7 @@ export function CinematicCutoutReveal({
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.28}
       dragMomentum={false}
-      dragTransition={{ bounceStiffness: 190, bounceDamping: 28 }}
+      dragTransition={{ bounceStiffness: 340, bounceDamping: 36 }}
       onDragEnd={onDragEnd}
       className="relative flex min-h-[450px] w-full max-w-[540px] cursor-grab flex-col items-center justify-between px-2 py-1 text-center select-none active:cursor-grabbing touch-pan-y sm:min-h-[510px] md:min-h-[520px] md:max-w-[780px]"
     >

@@ -46,20 +46,20 @@ function SwipeCard({ direction, warmth, onSwipe, children }: {
       }}
       onPanEnd={(event, info) => {
         if (event.type === "pointercancel" || !onSwipe(info)) {
-          animate(x, 0, { duration: 0.32, ease });
+          animate(x, 0, { duration: 0.22, ease });
         }
       }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, x: 0 }}
       transition={reduced ? {duration: 0.12} : {
-        x: { duration: 0.64, ease },
-        opacity: { duration: 0.43, delay: 0.13, ease: "easeOut" },
+        x: { duration: 0.34, ease },
+        opacity: { duration: 0.26, delay: 0.06, ease: "easeOut" },
       }}
       variants={{
         leave: (dir: number) => ({
           x: reduced ? 0 : -dir * 148,
           opacity: 0,
-          transition: { duration: reduced ? 0.1 : 0.36, ease: [0.28, 0.08, 0.44, 1] },
+          transition: { duration: reduced ? 0.1 : 0.20, ease: [0.28, 0.08, 0.44, 1] },
         }),
       }}
       exit="leave"
